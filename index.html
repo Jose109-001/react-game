@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reaction Timer - Test Your Speed</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=Outfit:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          system-ui, sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1a1a2e 100%);
+        color: #e5e7eb;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 900px;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 40px;
+      }
+
+      h1 {
+        font-family: "Outfit", "Poppins", sans-serif;
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #00d9ff, #a78bfa);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 10px;
+      }
+
+      .subtitle {
+        font-size: 1rem;
+        color: #9ca3af;
+        font-weight: 500;
+      }
+
+      .game-wrapper {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+      }
+
+      #canvas {
+        width: 100%;
+        height: 400px;
+        background: linear-gradient(180deg, #1a1a2e 0%, #0f172a 100%);
+        border-radius: 16px;
+        border: 1px solid rgba(0, 217, 255, 0.2);
+        display: block;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        transition: all 0.3s ease;
+      }
+
+      #canvas.clickable {
+        cursor: pointer;
+        border: 2px solid rgba(0, 217, 255, 0.6);
+        box-shadow: 0 20px 60px rgba(0, 217, 255, 0.3),
+          0 0 30px rgba(0, 217, 255, 0.2);
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 20px 60px rgba(0, 217, 255, 0.3),
+            0 0 30px rgba(0, 217, 255, 0.2);
+        }
+        50% {
+          box-shadow: 0 20px 60px rgba(0, 217, 255, 0.5),
+            0 0 40px rgba(0, 217, 255, 0.4);
+        }
+      }
+
+      .controls-panel {
+        background: rgba(30, 30, 46, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 217, 255, 0.15);
+        border-radius: 16px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .status-text {
+        font-size: 1rem;
+        text-align: center;
+        min-height: 24px;
+        font-weight: 500;
+      }
+
+      .status-waiting {
+        color: #9ca3af;
+      }
+
+      .status-ready {
+        color: #00d9ff;
+        font-weight: 600;
+      }
+
+      .status-reacting {
+        color: #a78bfa;
+        font-weight: 600;
+      }
+
+      .status-result {
+        color: #10b981;
+        font-weight: 600;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 12px 30px;
+        border: none;
+        border-radius: 8px;
+        font-family: "Inter", system-ui, sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #00d9ff, #0099cc);
+        color: #0f172a;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0, 217, 255, 0.3);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 217, 255, 0.5);
+      }
+
+      .btn-primary:active:not(:disabled) {
+        transform: translateY(0);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: rgba(167, 139, 250, 0.2);
+        color: #a78bfa;
+        border: 1px solid rgba(167, 139, 250, 0.5);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: rgba(167, 139, 250, 0.3);
+        border-color: rgba(167, 139, 250, 0.8);
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .results-container {
+        background: rgba(30, 30, 46, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 217, 255, 0.15);
+        border-radius: 16px;
+        padding: 30px;
+        display: none;
+      }
+
+      .results-container.show {
+        display: block;
+        animation: slideIn 0.3s ease;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .result-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+      }
+
+      .result-item:last-child {
+        border-bottom: none;
+      }
+
+      .result-label {
+        color: #9ca3af;
+        font-size: 0.9rem;
+      }
+
+      .result-value {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #00d9ff;
+        font-family: "Inter", monospace;
+      }
+
+      .stats-header {
+        font-family: "Outfit", "Poppins", sans-serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: #e5e7eb;
+      }
+
+      .reaction-time {
+        font-size: 2.5rem;
+        color: #00d9ff;
+        text-align: center;
+        margin: 20px 0;
+        font-weight: 700;
+        font-family: "Inter", monospace;
+      }
+
+      .reaction-unit {
+        font-size: 1rem;
+        color: #9ca3af;
+        font-weight: 500;
+      }
+
+      @media (max-width: 768px) {
+        h1 {
+          font-size: 1.8rem;
+        }
+
+        #canvas {
+          height: 300px;
+        }
+
+        .controls-panel,
+        .results-container {
+          padding: 20px;
+        }
+
+        button {
+          padding: 10px 24px;
+          font-size: 0.9rem;
+        }
+
+        .reaction-time {
+          font-size: 2rem;
+        }
+      }
+
+      .accessibility-focus:focus {
+        outline: 2px solid #00d9ff;
+        outline-offset: 2px;
+      }
+
+      /* Instructions Modal */
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+        opacity: 0;
+        animation: fadeIn 0.3s ease forwards;
+      }
+
+      .modal-overlay.hidden {
+        display: none;
+      }
+
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+        }
+      }
+
+      .modal-content {
+        background: linear-gradient(
+          135deg,
+          rgba(30, 30, 46, 0.95),
+          rgba(26, 26, 46, 0.95)
+        );
+        border: 2px solid rgba(0, 217, 255, 0.3);
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 600px;
+        width: 100%;
+        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
+        transform: translateY(-20px);
+        animation: slideDown 0.4s ease forwards;
+      }
+
+      @keyframes slideDown {
+        to {
+          transform: translateY(0);
+        }
+      }
+
+      .modal-header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .modal-title {
+        font-family: "Outfit", "Poppins", sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #00d9ff, #a78bfa);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 10px;
+      }
+
+      .modal-subtitle {
+        color: #9ca3af;
+        font-size: 0.95rem;
+      }
+
+      .instructions-list {
+        list-style: none;
+        margin: 25px 0;
+      }
+
+      .instruction-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+        margin-bottom: 20px;
+        padding: 15px;
+        background: rgba(0, 217, 255, 0.05);
+        border-radius: 12px;
+        border-left: 3px solid #00d9ff;
+      }
+
+      .instruction-number {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, #00d9ff, #0099cc);
+        color: #0f172a;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 0.9rem;
+      }
+
+      .instruction-text {
+        flex: 1;
+        color: #e5e7eb;
+        line-height: 1.6;
+        padding-top: 4px;
+      }
+
+      .instruction-text strong {
+        color: #00d9ff;
+      }
+
+      .modal-footer {
+        text-align: center;
+        margin-top: 30px;
+      }
+
+      .btn-start-game {
+        padding: 14px 40px;
+        background: linear-gradient(135deg, #00d9ff, #0099cc);
+        color: #0f172a;
+        border: none;
+        border-radius: 10px;
+        font-family: "Inter", sans-serif;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 6px 25px rgba(0, 217, 255, 0.4);
+        transition: all 0.3s ease;
+      }
+
+      .btn-start-game:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(0, 217, 255, 0.6);
+      }
+
+      .btn-start-game:active {
+        transform: translateY(0);
+      }
+
+      @media (max-width: 768px) {
+        .modal-content {
+          padding: 30px 25px;
+        }
+
+        .modal-title {
+          font-size: 1.6rem;
+        }
+
+        .instruction-item {
+          padding: 12px;
+          gap: 12px;
+        }
+
+        .instruction-number {
+          min-width: 28px;
+          height: 28px;
+          font-size: 0.85rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Instructions Modal -->
+    <div class="modal-overlay" id="instructionsModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">How to Play</h2>
+          <p class="modal-subtitle">
+            Test your reaction speed with this simple game
+          </p>
+        </div>
+
+        <ul class="instructions-list">
+          <li class="instruction-item">
+            <span class="instruction-number">1</span>
+            <span class="instruction-text">
+              Click the <strong>Start Game</strong> button to begin
+            </span>
+          </li>
+          <li class="instruction-item">
+            <span class="instruction-number">2</span>
+            <span class="instruction-text">
+              Wait for the 3D shape to appear on the screen (it will show after
+              a random delay)
+            </span>
+          </li>
+          <li class="instruction-item">
+            <span class="instruction-number">3</span>
+            <span class="instruction-text">
+              <strong>Click anywhere on the blue canvas area</strong> (where the
+              3D shape appears) or press <strong>Spacebar</strong> as quickly as
+              possible
+            </span>
+          </li>
+          <li class="instruction-item">
+            <span class="instruction-number">4</span>
+            <span class="instruction-text">
+              Your reaction time will be displayed, and statistics will be
+              tracked
+            </span>
+          </li>
+          <li class="instruction-item">
+            <span class="instruction-number">5</span>
+            <span class="instruction-text">
+              Keep playing to improve your average and beat your best time!
+            </span>
+          </li>
+        </ul>
+
+        <div class="modal-footer">
+          <button
+            class="btn-start-game accessibility-focus"
+            id="closeInstructionsBtn"
+          >
+            Let's Play!
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="header">
+        <h1>Reaction Timer</h1>
+        <p class="subtitle">
+          Test your reflexes with this real-time reaction speed challenge
+        </p>
+      </div>
+
+      <div class="game-wrapper">
+        <canvas id="canvas"></canvas>
+
+        <div class="controls-panel">
+          <div class="status-text" id="statusText">Click Start to begin</div>
+          <div class="button-group">
+            <button class="btn-primary accessibility-focus" id="startBtn">
+              Start Game
+            </button>
+            <button class="btn-secondary accessibility-focus" id="resetBtn">
+              Reset Stats
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-container" id="resultsContainer">
+        <div class="stats-header">Last Reaction</div>
+        <div class="reaction-time">
+          <span id="reactionTimeValue">0</span
+          ><span class="reaction-unit">ms</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Average (last 10)</span>
+          <span class="result-value" id="avgTime">0ms</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Best Time</span>
+          <span class="result-value" id="bestTime">0ms</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Total Attempts</span>
+          <span class="result-value" id="totalAttempts">0</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ===== Game State Management =====
+      const gameState = {
+        isRunning: false,
+        isWaiting: false,
+        stimulusStartTime: 0,
+        reactionTimes: [],
+        currentReactionTime: 0,
+        maxResults: 10,
+        timeoutId: null, // Track timeout for cleanup
+      };
+
+      // ===== DOM Elements =====
+      const canvas = document.getElementById("canvas");
+      const startBtn = document.getElementById("startBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const statusText = document.getElementById("statusText");
+      const resultsContainer = document.getElementById("resultsContainer");
+      const reactionTimeValue = document.getElementById("reactionTimeValue");
+      const avgTimeEl = document.getElementById("avgTime");
+      const bestTimeEl = document.getElementById("bestTime");
+      const totalAttemptsEl = document.getElementById("totalAttempts");
+
+      // ===== Three.js Scene Setup =====
+      let scene, camera, renderer, shape, light;
+
+      function initThreeJS() {
+        try {
+          // Scene setup
+          scene = new THREE.Scene();
+          scene.background = null;
+
+          // Camera setup
+          const width = canvas.clientWidth || 800;
+          const height = canvas.clientHeight || 400;
+          camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+          camera.position.z = 3;
+
+          // Renderer setup
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: true,
+          });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          renderer.setClearColor(0x000000, 0);
+
+          // Lighting
+          light = new THREE.PointLight(0x00d9ff, 1.5);
+          light.position.set(5, 5, 5);
+          scene.add(light);
+
+          const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+          scene.add(ambientLight);
+
+          // Create initial shape (hidden)
+          createShape();
+
+          // Handle window resize
+          window.addEventListener("resize", onWindowResize);
+
+          // Start render loop
+          animate();
+        } catch (error) {
+          console.error("Failed to initialize Three.js:", error);
+          updateStatus(
+            "Error loading 3D graphics. Please refresh the page.",
+            "result"
+          );
+        }
+      }
+
+      function createShape() {
+        // Remove old shape if exists
+        if (shape) {
+          scene.remove(shape);
+        }
+
+        // Create random shape
+        const shapes = ["sphere", "cube", "octahedron"];
+        const selectedShape = shapes[Math.floor(Math.random() * shapes.length)];
+        let geometry;
+
+        switch (selectedShape) {
+          case "cube":
+            geometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+            break;
+          case "octahedron":
+            geometry = new THREE.OctahedronGeometry(1, 2);
+            break;
+          default:
+            geometry = new THREE.IcosahedronGeometry(1, 4);
+        }
+
+        const material = new THREE.MeshPhongMaterial({
+          color: 0x00d9ff,
+          emissive: 0x00d9ff,
+          emissiveIntensity: 0.3,
+          shininess: 100,
+          wireframe: false,
+        });
+
+        shape = new THREE.Mesh(geometry, material);
+        shape.rotation.x = Math.random() * Math.PI;
+        shape.rotation.y = Math.random() * Math.PI;
+        shape.scale.set(0, 0, 0);
+        scene.add(shape);
+      }
+
+      function showStimulus() {
+        // Reset and show shape
+        createShape();
+        gameState.stimulusStartTime = performance.now();
+        gameState.isWaiting = true;
+        canvas.classList.add("clickable");
+        updateStatus("CLICK THE CANVAS NOW! (or press Spacebar)", "reacting");
+      }
+
+      function hideStimulus() {
+        if (shape) {
+          shape.scale.set(0, 0, 0);
+        }
+        canvas.classList.remove("clickable");
+      }
+
+      function animateShapeIn(currentTime) {
+        if (!shape || !gameState.isWaiting) return;
+        const elapsed = currentTime - gameState.stimulusStartTime;
+        const duration = 300;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // Easing function for smoother animation
+        const easeProgress =
+          progress < 0.5
+            ? 2 * progress * progress
+            : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+        shape.scale.set(easeProgress, easeProgress, easeProgress);
+        shape.rotation.x += 0.01;
+        shape.rotation.y += 0.02;
+
+        if (progress < 1 && gameState.isWaiting) {
+          requestAnimationFrame(animateShapeIn);
+        }
+      }
+
+      function onWindowResize() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+      }
+
+      function animate(currentTime = performance.now()) {
+        requestAnimationFrame(animate);
+
+        if (shape) {
+          shape.rotation.x += 0.003;
+          shape.rotation.y += 0.005;
+
+          // Gentle bobbing motion
+          shape.position.y = Math.sin(currentTime * 0.001) * 0.3;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // ===== Game Logic =====
+      function startGame() {
+        if (gameState.isRunning) return;
+
+        // Clear any existing timeout
+        if (gameState.timeoutId) {
+          clearTimeout(gameState.timeoutId);
+          gameState.timeoutId = null;
+        }
+
+        gameState.isRunning = true;
+        startBtn.disabled = true;
+        hideStimulus();
+        updateStatus("Get ready...", "waiting");
+
+        // Random delay before stimulus (1-3 seconds)
+        const delay = 1000 + Math.random() * 2000;
+        gameState.timeoutId = setTimeout(() => {
+          if (gameState.isRunning) {
+            showStimulus();
+            requestAnimationFrame(animateShapeIn);
+          }
+          gameState.timeoutId = null;
+        }, delay);
+      }
+
+      function recordReaction(clickTime) {
+        if (!gameState.isRunning || !gameState.isWaiting) return;
+
+        // Prevent double-clicks
+        gameState.isWaiting = false;
+        gameState.isRunning = false;
+
+        gameState.currentReactionTime = Math.round(
+          clickTime - gameState.stimulusStartTime
+        );
+
+        // Validate reaction time (minimum 50ms to avoid accidental clicks)
+        if (gameState.currentReactionTime < 50) {
+          updateStatus("Too fast! Try again without anticipating.", "result");
+          hideStimulus();
+          startBtn.disabled = false;
+          return;
+        }
+
+        gameState.reactionTimes.push(gameState.currentReactionTime);
+
+        // Keep only last 10 times
+        if (gameState.reactionTimes.length > gameState.maxResults) {
+          gameState.reactionTimes.shift();
+        }
+
+        hideStimulus();
+        updateResults();
+        updateStatus(
+          `Reaction time: ${gameState.currentReactionTime}ms - Click Start to try again`,
+          "result"
+        );
+        startBtn.disabled = false;
+      }
+
+      function resetGame() {
+        // Clear any pending timeouts
+        if (gameState.timeoutId) {
+          clearTimeout(gameState.timeoutId);
+          gameState.timeoutId = null;
+        }
+
+        gameState.reactionTimes = [];
+        gameState.currentReactionTime = 0;
+        gameState.isRunning = false;
+        gameState.isWaiting = false;
+        hideStimulus();
+        updateStatus("Stats reset. Click Start to begin", "waiting");
+        resultsContainer.classList.remove("show");
+        startBtn.disabled = false;
+      }
+
+      function updateStatus(message, status) {
+        statusText.textContent = message;
+        statusText.className = `status-text status-${status}`;
+      }
+
+      function updateResults() {
+        resultsContainer.classList.add("show");
+        reactionTimeValue.textContent = gameState.currentReactionTime;
+
+        if (gameState.reactionTimes.length > 0) {
+          const avg = Math.round(
+            gameState.reactionTimes.reduce((a, b) => a + b, 0) /
+              gameState.reactionTimes.length
+          );
+          avgTimeEl.textContent = `${avg}ms`;
+
+          const best = Math.min(...gameState.reactionTimes);
+          bestTimeEl.textContent = `${best}ms`;
+        }
+
+        totalAttemptsEl.textContent = gameState.reactionTimes.length;
+      }
+
+      // ===== Instructions Modal =====
+      const instructionsModal = document.getElementById("instructionsModal");
+      const closeInstructionsBtn = document.getElementById(
+        "closeInstructionsBtn"
+      );
+
+      function closeInstructions() {
+        instructionsModal.classList.add("hidden");
+      }
+
+      closeInstructionsBtn.addEventListener("click", closeInstructions);
+
+      // Close modal on outside click
+      instructionsModal.addEventListener("click", (e) => {
+        if (e.target === instructionsModal) {
+          closeInstructions();
+        }
+      });
+
+      // Close modal on Escape key
+      document.addEventListener("keydown", (e) => {
+        if (
+          e.key === "Escape" &&
+          !instructionsModal.classList.contains("hidden")
+        ) {
+          closeInstructions();
+        }
+      });
+
+      // ===== Event Listeners =====
+      startBtn.addEventListener("click", startGame);
+      resetBtn.addEventListener("click", resetGame);
+
+      canvas.addEventListener("click", (e) => {
+        if (gameState.isWaiting) {
+          e.preventDefault();
+          recordReaction(performance.now());
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (gameState.isWaiting && e.code === "Space") {
+          e.preventDefault();
+          recordReaction(performance.now());
+        }
+      });
+
+      // ===== Initialization =====
+      // Wait for DOM and fonts to be fully loaded
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initThreeJS);
+      } else {
+        initThreeJS();
+      }
+
+      // Cleanup on page unload
+      window.addEventListener("beforeunload", () => {
+        if (gameState.timeoutId) {
+          clearTimeout(gameState.timeoutId);
+        }
+        if (renderer) {
+          renderer.dispose();
+        }
+      });
+    </script>
+  </body>
+</html>
